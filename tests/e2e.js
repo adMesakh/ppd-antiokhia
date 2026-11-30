@@ -344,8 +344,26 @@ async function api(method, url, body, cookie) {
     await sc.waitForSelector("#result.ok");
     check((await sc.textContent("#rName")) === "Maria Angelina", "OFFLINE: cari nama lalu catat hadir");
     await sc.screenshot({ path: path.join(SHOTS, "scanner-cari-nama.png") });
-    // sesi seminar, beberapa peserta GKII & GBI
-    await sc.click("#backBtn"); await sc.waitForSelector("#scrHome:not([hidden])");
+    const tb = await sc.evaluate(() => { const r = document.querySelector(".tabs").getBoundingClientRect(); return { bottomGap: innerHeight - r.bottom, fixed: getComputedStyle(document.querySelector(".tabs")).position }; });
+    check(tb.fixed === "fixed" && tb.bottomGap >= 8 && tb.bottomGap <= 40, `Tab Kamera/Cari nama/Ketik kode mengambang di bawah layar (jarak ${Math.round(tb.bottomGap)}px)`);
+    // geser ke kanan untuk kembali
+    const swipe = (dx, dy = 0) => sc.evaluate(([dx, dy]) => {
+      const el = document.querySelector("#scrScan .bar"), y = 300;
+      const t = (x, yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy });
+      el.dispatchEvent(new TouchEvent("touchstart", { touches: [t(20, y)], bubbles: true, cancelable: true }));
+      for (let i = 1; i <= 8; i++) el.dispatchEvent(new TouchEvent("touchmove", { touches: [t(20 + dx * i / 8, y + dy * i / 8)], bubbles: true, cancelable: true }));
+      el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [t(20 + dx, y + dy)], bubbles: true, cancelable: true }));
+    }, [dx, dy]);
+    await swipe(60, 0); await sc.waitForTimeout(400);
+    const stayed = await sc.isVisible("#scrScan");
+    await swipe(40, 200); await sc.waitForTimeout(400);
+    const stayed2 = await sc.isVisible("#scrScan");
+    await swipe(260, 10); await sc.waitForSelector("#scrHome:not([hidden])", { timeout: 3000 });
+    check(stayed && stayed2, "Geser ke kanan untuk kembali: geser pendek atau scroll vertikal tidak menutup layar scan");
+    check(true, "Geser ke kanan cukup jauh kembali ke daftar sesi");
+    const dl = await sc.evaluate(() => { const h = document.querySelector(".sec-head"), b = document.querySelector("#dlBtn"), t = h.querySelector("h2");
+      const rb = b.getBoundingClientRect(), rt = t.getBoundingClientRect(); return { inHead: h.contains(b), txt: b.textContent, primary: b.classList.contains("primary"), aligned: Math.abs((rb.top + rb.bottom) / 2 - (rt.top + rt.bottom) / 2) < 4 }; });
+    check(dl.inHead && dl.txt === "Update Jadwal Terbaru" && !dl.primary && dl.aligned, "Tombol 'Update Jadwal Terbaru' (secondary) sejajar dengan judul Pilih sesi");
     check(/Offline/.test(await sc.textContent("#conn")), "Beranda scanner menunjukkan status Offline");
     const pendingBefore = Number(await sc.textContent("#pendingN"));
     check(pendingBefore === 2, `Ada 2 scan offline menunggu terkirim (terbaca ${pendingBefore})`);

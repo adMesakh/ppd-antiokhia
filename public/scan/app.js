@@ -191,12 +191,12 @@
     $(".pending").classList.toggle("has", pending > 0);
     $("#pendingLbl").textContent = pending ? "scan belum terkirim ke server" : "semua scan sudah terkirim";
     $("#lastSync").textContent = "Sinkron: " + ago(await S.kv("last_sync"));
-    $("#dataInfo").textContent = meta ? `Data: ${meta.participants} peserta lunas, ${meta.sessions} sesi · diunduh ${ago(meta.at)}. Unduh ulang bila ada pendaftaran atau jadwal baru.` : "";
+    $("#dataInfo").textContent = meta ? `Data: ${meta.participants} peserta lunas, ${meta.sessions} sesi · diunduh ${ago(meta.at)}. Tekan Update Jadwal Terbaru bila ada jadwal atau pendaftaran baru.` : "";
     const known = await S.all("known");
     const counts = new Map();
     known.forEach((k) => counts.set(k.s, (counts.get(k.s) || 0) + 1));
     const list = $("#sessionList");
-    if (!sessions.length) { list.innerHTML = `<div class="empty">Belum ada sesi. Minta admin menambahkan jadwal, lalu tekan Unduh ulang data.</div>`; return; }
+    if (!sessions.length) { list.innerHTML = `<div class="empty">Belum ada sesi. Minta admin menambahkan jadwal, lalu tekan Update Jadwal Terbaru.</div>`; return; }
     let html = "", lastDay = null;
     for (const s of sessions) {
       if (s.day !== lastDay) { html += `<div class="day">Hari ${s.day}</div>`; lastDay = s.day; }
@@ -241,7 +241,7 @@
       await S.downloadDataset(); await loadLocal(); await refreshHome();
       syncMsg(`Data terbaru: ${participants.length} peserta, ${sessions.length} sesi.`, "ok");
     } catch (x) { syncMsg(x.code === "auth" ? x.message : x.message, "warn"); if (x.code === "auth") promptRelogin(); }
-    finally { btn.disabled = false; btn.textContent = "Unduh ulang data"; }
+    finally { btn.disabled = false; btn.textContent = "Update Jadwal Terbaru"; }
   };
 
   function sheet(html) { $("#sheetCard").innerHTML = html; $("#sheet").hidden = false; }
@@ -297,6 +297,36 @@
   }
   $("#backBtn").onclick = () => { session = null; goHome(); };
 
+  // Geser ke kanan untuk kembali ke daftar sesi (seperti gestur "kembali" di iPhone).
+  // Layar mengikuti jari; dilepas melewati ~30% lebar layar (atau sentakan cepat) → kembali.
+  (function swipeBack() {
+    const scr = $("#scrScan");
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = null;
+    const reset = (animate) => { scr.style.transition = animate ? "transform .2s ease-out" : ""; scr.style.transform = ""; };
+    scr.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || e.target.closest("input,select,textarea,.result")) { mode = "off"; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dx = 0; mode = null;
+    }, { passive: true });
+    scr.addEventListener("touchmove", (e) => {
+      if (mode === "off" || mode === "v") return;
+      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!mode) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; mode = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.5 ? "h" : "v"; if (mode === "v") return; }
+      dx = Math.max(0, mx);
+      scr.style.transition = ""; scr.style.transform = `translateX(${dx}px)`;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    const end = () => {
+      if (mode !== "h") { mode = null; return; }
+      mode = null;
+      const fast = dx > 60 && dx / Math.max(1, Date.now() - t0) > 0.5;
+      if (dx > innerWidth * 0.3 || fast) {
+        scr.style.transition = "transform .18s ease-out"; scr.style.transform = `translateX(${innerWidth}px)`;
+        setTimeout(() => { reset(false); $("#backBtn").click(); }, 180);
+      } else reset(true);
+    };
+    scr.addEventListener("touchend", end); scr.addEventListener("touchcancel", end);
+  })();
+
   async function record(p, method) {
     if (!session) return;
     const r = await S.record(p.id, session.id, method);
@@ -320,7 +350,7 @@
     const p = byQr.get(text) || byCode.get(text.toUpperCase());
     if (p) return record(p, method);
     showResult("err", "Tidak dikenal", method === "kode" ? text.toUpperCase() : "QR tidak ada di data HP ini",
-      "Pastikan pendaftarannya lunas, lalu Unduh ulang data saat ada koneksi.");
+      "Pastikan pendaftarannya lunas, lalu tekan Update Jadwal Terbaru di beranda saat ada koneksi.");
   }
 
   // ---------- Tab ----------
@@ -351,7 +381,7 @@
       const t = known.get(p.id);
       return `<div class="item${t ? " done" : ""}"><b>${esc(p.name)}</b><small>${esc(churches.get(p.church_id)?.name || "")} · ${ROLE[p.role]}</small>
         <span class="act">${t ? `<span class="tag wait">Tercatat ${hhmm(t)}</span>` : `<button class="btn sm primary" data-p="${p.id}">Hadir</button>`}</span></div>`;
-    }).join("") : `<div class="empty">Tidak ditemukan di data HP ini. Jika baru lunas, Unduh ulang data saat ada koneksi.</div>`;
+    }).join("") : `<div class="empty">Tidak ditemukan di data HP ini. Jika baru lunas, tekan Update Jadwal Terbaru di beranda saat ada koneksi.</div>`;
   }
   let nt; $("#nameQ").oninput = () => { clearTimeout(nt); nt = setTimeout(searchNames, 120); };
   $("#churchF").onchange = searchNames;

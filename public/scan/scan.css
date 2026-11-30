@@ -81,6 +81,9 @@ label{display:grid;gap:6px;font-weight:600;font-size:13px;color:var(--gray)}
 .pending span{color:var(--gray);font-size:14px}
 .pending.has b{color:var(--warning-ink)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.sec-head h2{margin:0}
+.sec-head .btn{min-height:36px;padding:0 12px;font-size:13px}
 .status p.small{color:var(--muted);font-size:12px;line-height:16px}
 
 /* daftar sesi */
@@ -101,22 +104,26 @@ label{display:grid;gap:6px;font-weight:600;font-size:13px;color:var(--gray)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);justify-self:end;margin-right:6px;box-shadow:0 0 0 3px var(--subtle)}
 .dot.online{background:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
 .dot.captive{background:var(--warning);box-shadow:0 0 0 3px var(--warning-bg)}
-/* tab: teks abu, tab aktif hijau dengan garis bawah 2px */
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);padding:0 8px;background:var(--bg);border-bottom:1px solid var(--line)}
-.tabs button{font:600 14px var(--font);border:0;border-bottom:2px solid transparent;background:none;color:var(--gray);padding:0 6px;min-height:46px;margin-bottom:-1px;cursor:pointer}
-.tabs button[aria-selected=true]{color:var(--green-ink);border-bottom-color:var(--green)}
-.tabpane{flex:1}
+/* tab mengambang di bawah: mudah dijangkau jempol */
+.tabs{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:8;width:min(calc(100% - 24px),420px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(18,18,22,.14)}
+.tabs button{font:600 12px/16px var(--font);border:0;background:none;color:var(--gray);min-height:52px;padding:6px 4px;border-radius:12px;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:3px}
+.tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true]{color:var(--green-ink);background:var(--green-bg)}
+.tabs button:active{background:var(--subtle)}
+.tabpane{flex:1;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+#paneCam{padding-bottom:0}
+#scrScan{will-change:transform;touch-action:pan-y}
 #paneName,#paneCode{background:var(--canvas)}
 #paneCam{display:flex;flex-direction:column}
 .viewer{position:relative;flex:1;min-height:320px;background:#121216;overflow:hidden}
-.viewer video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.viewer video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
 .frame{position:absolute;left:50%;top:44%;width:min(68vw,300px);aspect-ratio:1;transform:translate(-50%,-50%)}
 .frame i{position:absolute;width:34px;height:34px;border:4px solid #FFF}
 .frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:12px}
 .frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:12px}
 .frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:12px}
 .frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:12px}
-.camMsg{position:absolute;left:12px;right:12px;bottom:14px;text-align:center;background:rgba(18,18,22,.72);color:#FFF;padding:10px 12px;border-radius:var(--r-md);font-size:14px;font-weight:600}
+.camMsg{position:absolute;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));text-align:center;background:rgba(18,18,22,.72);color:#FFF;padding:10px 12px;border-radius:var(--r-md);font-size:14px;font-weight:600}
 .torch{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);border-color:transparent}
 .torch[aria-pressed=true]{background:var(--green);color:#FFF}
 
@@ -135,7 +142,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:13px;color:var(--gray)}
 .tag.err{background:var(--danger-bg);color:var(--danger-ink)}
 
 /* hasil scan: kartu berwarna penuh supaya terbaca sekilas dari jarak lengan */
-.result{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:10;border-radius:var(--r-lg);padding:16px 18px 16px 20px;display:grid;gap:2px;box-shadow:0 12px 32px rgba(18,18,22,.22);animation:pop .16s ease-out;color:#FFF}
+.result{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:10;border-radius:var(--r-lg);padding:16px 18px 16px 20px;display:grid;gap:2px;box-shadow:0 12px 32px rgba(18,18,22,.22);animation:pop .16s ease-out;color:#FFF}
 .result.ok{background:var(--green)}
 .result.dup{background:#C9740E}
 .result.err{background:var(--danger)}
