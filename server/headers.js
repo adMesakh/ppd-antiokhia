@@ -18,6 +18,16 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// Contentsquare/Hotjar (tag 79245453604b6) hanya di halaman publik tanpa data pribadi: landing & formulir daftar.
+// Admin, scanner, halaman status, dan wallboard tetap memakai CSP ketat di atas (tanpa skrip pihak ketiga).
+const CS_TAG_PAGES = ["/", "/index.html", "/daftar", "/daftar.html"];
+const CSP_CS = CSP
+  .replace("script-src 'self'", "script-src 'self' 'unsafe-inline' *.contentsquare.net app.contentsquare.com")
+  .replace("connect-src 'self'", "connect-src 'self' *.contentsquare.net *.contentsquare.com")
+  .replace("img-src 'self'", "img-src 'self' *.contentsquare.net")
+  .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' app.contentsquare.com")
+  .replace("font-src 'self'", "font-src 'self' *.contentsquare.net");
+
 const SECURITY_HEADERS = {
   "Content-Security-Policy": CSP,
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
@@ -30,16 +40,18 @@ const SECURITY_HEADERS = {
 // Halaman yang memuat data pribadi atau khusus panitia: jangan masuk mesin pencari
 const NOINDEX = ["/admin/(.*)", "/scan/(.*)", "/status.html", "/wallboard.html", "/api/(.*)"];
 
-module.exports = { CSP, SECURITY_HEADERS, NOINDEX };
+module.exports = { CSP, CSP_CS, CS_TAG_PAGES, SECURITY_HEADERS, NOINDEX };
 
 if (require.main === module) {
   const fs = require("fs"), path = require("path");
   const file = path.join(__dirname, "..", "vercel.json");
   const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
-  const isOurs = (h) => h.source === "/(.*)" || (h.headers.length === 1 && h.headers[0].key === "X-Robots-Tag");
+  const isOurs = (h) => h.source === "/(.*)" || (h.headers.length === 1 && ["X-Robots-Tag", "Content-Security-Policy"].includes(h.headers[0].key));
   const rest = cfg.headers.filter((h) => !isOurs(h));
   cfg.headers = [
     { source: "/(.*)", headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })) },
+    // aturan yang lebih belakang menimpa kunci header yang sama: CSP longgar khusus halaman bertag Contentsquare
+    ...CS_TAG_PAGES.map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: CSP_CS }] })),
     ...NOINDEX.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
     ...rest,
   ];

@@ -19,3 +19,4 @@ demo/
 # sistem
 .DS_Store
 *.log
+.cs-wizard/

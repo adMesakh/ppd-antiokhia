@@ -88,6 +88,42 @@
       ]
     },
     {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' *.contentsquare.net app.contentsquare.com; style-src 'self' 'unsafe-inline' app.contentsquare.com https://fonts.googleapis.com; font-src 'self' *.contentsquare.net https://fonts.gstatic.com; img-src 'self' *.contentsquare.net data: blob: https://images.unsplash.com https://*.public.blob.vercel-storage.com; media-src 'self' blob: https://*.public.blob.vercel-storage.com; connect-src 'self' *.contentsquare.net *.contentsquare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' *.contentsquare.net app.contentsquare.com; style-src 'self' 'unsafe-inline' app.contentsquare.com https://fonts.googleapis.com; font-src 'self' *.contentsquare.net https://fonts.gstatic.com; img-src 'self' *.contentsquare.net data: blob: https://images.unsplash.com https://*.public.blob.vercel-storage.com; media-src 'self' blob: https://*.public.blob.vercel-storage.com; connect-src 'self' *.contentsquare.net *.contentsquare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/daftar",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' *.contentsquare.net app.contentsquare.com; style-src 'self' 'unsafe-inline' app.contentsquare.com https://fonts.googleapis.com; font-src 'self' *.contentsquare.net https://fonts.gstatic.com; img-src 'self' *.contentsquare.net data: blob: https://images.unsplash.com https://*.public.blob.vercel-storage.com; media-src 'self' blob: https://*.public.blob.vercel-storage.com; connect-src 'self' *.contentsquare.net *.contentsquare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/daftar.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' *.contentsquare.net app.contentsquare.com; style-src 'self' 'unsafe-inline' app.contentsquare.com https://fonts.googleapis.com; font-src 'self' *.contentsquare.net https://fonts.gstatic.com; img-src 'self' *.contentsquare.net data: blob: https://images.unsplash.com https://*.public.blob.vercel-storage.com; media-src 'self' blob: https://*.public.blob.vercel-storage.com; connect-src 'self' *.contentsquare.net *.contentsquare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
       "source": "/admin/(.*)",
       "headers": [
         {

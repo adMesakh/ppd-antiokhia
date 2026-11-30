@@ -18,9 +18,10 @@ app.disable("x-powered-by");
 // Vercel: IP diambil dari x-real-ip (lihat util.clientIp). Di belakang satu reverse proxy lain: percayai satu lompatan saja.
 if (process.env.VERCEL) app.set("trust proxy", true); else if (process.env.TRUST_PROXY) app.set("trust proxy", 1);
 
-const { SECURITY_HEADERS } = require("./headers");
+const { SECURITY_HEADERS, CSP_CS, CS_TAG_PAGES } = require("./headers");
 app.use((req, res, next) => {
   res.set(SECURITY_HEADERS);
+  if (CS_TAG_PAGES.includes(req.path)) res.set("Content-Security-Policy", CSP_CS);
   if (/^\/(admin|scan|api)\/|^\/(status|wallboard)\.html/.test(req.path)) res.set("X-Robots-Tag", "noindex, nofollow");
   // data panitia/peserta tidak boleh tersimpan di cache browser atau proxy
   if (/^\/api\/(admin|scanner|status|auth)\b/.test(req.path)) res.set("Cache-Control", "no-store");

@@ -459,6 +459,33 @@ async function api(method, url, body, cookie) {
     await admin.mouse.wheel(0, 1500); await admin.waitForTimeout(300);
     const stuck = await admin.evaluate(() => ({ y: scrollY, side: document.querySelector(".side").getBoundingClientRect().top, head: document.querySelector(".view>.head").getBoundingClientRect().top }));
     check(stuck.y > 100 && stuck.side === 0 && stuck.head === 0, `Sidebar & header halaman tetap di tempat saat konten di-scroll (scroll ${stuck.y}px)`);
+    // Contentsquare/Hotjar: server aslinya disimulasikan (tidak bisa dijangkau dari lingkungan tes)
+    {
+      const cctx = await browser.newContext(); const cp = await cctx.newPage();
+      const hits = [], csp = [];
+      await cctx.route(/contentsquare\.(net|com)/, (r) => {
+        hits.push(r.request().url());
+        if (r.request().url().endsWith(".js")) return r.fulfill({ contentType: "application/javascript", body: `
+          window.__csTag = 1; const s = document.createElement("script"); s.textContent = "window.__csInline = 1"; document.head.appendChild(s);
+          fetch("https://c.contentsquare.net/pageview?u=" + encodeURIComponent(location.pathname), { mode: "no-cors" });
+          new Image().src = "https://q.contentsquare.net/px.gif";` });
+        return r.fulfill({ status: 204, body: "" });
+      });
+      await cctx.exposeBinding("__cspv", (_, v) => csp.push(v));
+      await cctx.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.__cspv(e.blockedURI + " " + e.violatedDirective)));
+      const tagged = {};
+      for (const pth of ["/", "/daftar.html", "/status.html", "/admin/login.html", "/scan/", "/wallboard.html"]) {
+        hits.length = 0; csp.length = 0;
+        await cp.goto(BASE + pth); await cp.waitForTimeout(700);
+        tagged[pth] = { tag: hits.some((u) => u.includes("/uxa/79245453604b6.js")), pv: hits.some((u) => u.includes("pageview")), inline: await cp.evaluate(() => !!window.__csInline), csp: csp.filter((v) => /contentsquare|inline/.test(v)) };
+      }
+      const pub = ["/", "/daftar.html"].every((x) => tagged[x].tag && tagged[x].pv && tagged[x].inline && !tagged[x].csp.length);
+      const priv = ["/status.html", "/admin/login.html", "/scan/", "/wallboard.html"].every((x) => !tagged[x].tag);
+      check(pub && priv, "Contentsquare/Hotjar termuat di landing & daftar tanpa pelanggaran CSP; tidak dimuat di status, admin, scanner, wallboard" + (pub && priv ? "" : " " + JSON.stringify(tagged)));
+      const strict = (await fetch(BASE + "/status.html")).headers.get("content-security-policy");
+      check(/script-src 'self';/.test(strict) && !/contentsquare/.test(strict), "Halaman status tetap memakai CSP ketat tanpa skrip pihak ketiga");
+      await cctx.close();
+    }
     check(true, "Semua halaman admin terbuka");
 
     // ---------- Wallboard TV + penghitung pengunjung ----------
@@ -517,9 +544,9 @@ async function api(method, url, body, cookie) {
     await api("POST", "/api/admin/registrations", { church_id: cid1, status: "lunas", participants: [{ name: "=HYPERLINK(\"http://x\")", role: "peserta", gender: "L" }] }, cookie);
     const csvTxt = await (await fetch(BASE + "/api/admin/export/participants.csv", { headers: { Cookie: cookie } })).text();
     check(csvTxt.includes(`"'=HYPERLINK(""http://x"")"`) && !/(^|,)"?=HYPERLINK/m.test(csvTxt), "Export CSV aman dari rumus Excel berbahaya");
-    const home = await fetch(BASE + "/");
+    const home = await fetch(BASE + "/admin/login.html");
     check(/script-src 'self'(;|$)/.test(home.headers.get("content-security-policy") || "") && /max-age/.test(home.headers.get("strict-transport-security") || "") && /frame-ancestors 'none'/.test(home.headers.get("content-security-policy")),
-      "Header keamanan aktif: CSP tanpa skrip inline, HSTS, anti-iframe");
+      "Header keamanan aktif di admin: CSP tanpa skrip inline, HSTS, anti-iframe");
     const robots = await (await fetch(BASE + "/robots.txt")).text();
     check(/Disallow: \/admin\//.test(robots) && /Disallow: \/status\.html/.test(robots), "robots.txt melarang mesin pencari membuka admin dan halaman status");
     const priv = await api("GET", "/api/admin/privacy", null, cookie);
