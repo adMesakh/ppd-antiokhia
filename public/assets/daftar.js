@@ -117,6 +117,8 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Pendaftaran gagal terkirim.");
       saveReg({ code: data.code, token: data.status_token, church: data.church });
+      // GA4: hanya cara daftar & jumlah peserta — tanpa nama, nomor HP, atau gereja
+      if (window.gtag) window.gtag("event", "sign_up", { method: mode, participants: filled.length });
       go("/status.html?t=" + encodeURIComponent(data.status_token) + "&baru=1");
     } catch (x) {
       err.textContent = x.message === "Failed to fetch" ? "Tidak ada koneksi. Cek internet lalu coba lagi." : x.message;

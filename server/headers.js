@@ -18,13 +18,14 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-// Contentsquare/Hotjar (tag 79245453604b6) hanya di halaman publik tanpa data pribadi: landing & formulir daftar.
+// Contentsquare/Hotjar (tag 79245453604b6) dan Google Analytics 4 (G-151BQY9JNE) hanya di halaman publik
+// tanpa data pribadi: landing & formulir daftar.
 // Admin, scanner, halaman status, dan wallboard tetap memakai CSP ketat di atas (tanpa skrip pihak ketiga).
 const CS_TAG_PAGES = ["/", "/index.html", "/daftar", "/daftar.html"];
 const CSP_CS = CSP
-  .replace("script-src 'self'", "script-src 'self' 'unsafe-inline' *.contentsquare.net app.contentsquare.com")
-  .replace("connect-src 'self'", "connect-src 'self' *.contentsquare.net *.contentsquare.com")
-  .replace("img-src 'self'", "img-src 'self' *.contentsquare.net")
+  .replace("script-src 'self'", "script-src 'self' 'unsafe-inline' *.contentsquare.net app.contentsquare.com https://www.googletagmanager.com")
+  .replace("connect-src 'self'", "connect-src 'self' *.contentsquare.net *.contentsquare.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com")
+  .replace("img-src 'self'", "img-src 'self' *.contentsquare.net https://*.google-analytics.com https://*.googletagmanager.com")
   .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' app.contentsquare.com")
   .replace("font-src 'self'", "font-src 'self' *.contentsquare.net");
 

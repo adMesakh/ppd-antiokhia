@@ -463,25 +463,42 @@ async function api(method, url, body, cookie) {
     {
       const cctx = await browser.newContext(); const cp = await cctx.newPage();
       const hits = [], csp = [];
+      const ga = [];
+      await cctx.route(/googletagmanager\.com|google-analytics\.com/, (r) => {
+        const u = r.request().url();
+        if (u.includes("/gtag/js")) return r.fulfill({ contentType: "application/javascript", body: `
+          (() => { window.dataLayer = window.dataLayer || []; const send = (a) => window.__ga(JSON.stringify([...a]));
+          (window.dataLayer || []).forEach(send); const p = window.dataLayer.push.bind(window.dataLayer);
+          window.dataLayer.push = (a) => { send(a); return p(a); }; })();` });
+        ga.push(decodeURIComponent(u)); return r.fulfill({ status: 204, body: "" });
+      });
       await cctx.route(/contentsquare\.(net|com)/, (r) => {
         hits.push(r.request().url());
         if (r.request().url().endsWith(".js")) return r.fulfill({ contentType: "application/javascript", body: `
-          window.__csTag = 1; const s = document.createElement("script"); s.textContent = "window.__csInline = 1"; document.head.appendChild(s);
+          window.__csTag = 1; { const s = document.createElement("script"); s.textContent = "window.__csInline = 1"; document.head.appendChild(s); }
           fetch("https://c.contentsquare.net/pageview?u=" + encodeURIComponent(location.pathname), { mode: "no-cors" });
           new Image().src = "https://q.contentsquare.net/px.gif";` });
         return r.fulfill({ status: 204, body: "" });
       });
       await cctx.exposeBinding("__cspv", (_, v) => csp.push(v));
+      await cctx.exposeBinding("__ga", (_, v) => ga.push(v));
       await cctx.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.__cspv(e.blockedURI + " " + e.violatedDirective)));
       const tagged = {};
       for (const pth of ["/", "/daftar.html", "/status.html", "/admin/login.html", "/scan/", "/wallboard.html"]) {
         hits.length = 0; csp.length = 0;
         await cp.goto(BASE + pth); await cp.waitForTimeout(700);
-        tagged[pth] = { tag: hits.some((u) => u.includes("/uxa/79245453604b6.js")), pv: hits.some((u) => u.includes("pageview")), inline: await cp.evaluate(() => !!window.__csInline), csp: csp.filter((v) => /contentsquare|inline/.test(v)) };
+        tagged[pth] = { ga: ga.splice(0).some((u) => u.includes('["config","G-151BQY9JNE"]')), tag: hits.some((u) => u.includes("/uxa/79245453604b6.js")), pv: hits.some((u) => u.includes("pageview")), inline: await cp.evaluate(() => !!window.__csInline), csp: csp.filter((v) => /contentsquare|inline/.test(v)) };
       }
-      const pub = ["/", "/daftar.html"].every((x) => tagged[x].tag && tagged[x].pv && tagged[x].inline && !tagged[x].csp.length);
-      const priv = ["/status.html", "/admin/login.html", "/scan/", "/wallboard.html"].every((x) => !tagged[x].tag);
-      check(pub && priv, "Contentsquare/Hotjar termuat di landing & daftar tanpa pelanggaran CSP; tidak dimuat di status, admin, scanner, wallboard" + (pub && priv ? "" : " " + JSON.stringify(tagged)));
+      const pub = ["/", "/daftar.html"].every((x) => tagged[x].ga && tagged[x].tag && tagged[x].pv && tagged[x].inline && !tagged[x].csp.length);
+      const priv = ["/status.html", "/admin/login.html", "/scan/", "/wallboard.html"].every((x) => !tagged[x].tag && !tagged[x].ga);
+      check(pub && priv, "Contentsquare/Hotjar & Google Analytics termuat di landing & daftar tanpa pelanggaran CSP; tidak dimuat di status, admin, scanner, wallboard" + (pub && priv ? "" : " " + JSON.stringify(tagged)));
+      // event sign_up saat pendaftaran terkirim, tanpa data pribadi
+      await cp.goto(BASE + "/daftar.html"); await cp.waitForSelector("#church option:nth-child(2)", { state: "attached" });
+      await cp.selectOption("#church", churchVal); await cp.fill("#phone", "0813 7777 0001");
+      await cp.locator(".prow [data-f=name]").fill("Tamar Analitik"); await cp.locator(".prow input[data-f=gender][value=P]").check({ force: true });
+      ga.length = 0; await cp.click("#submitBtn"); await cp.waitForURL(/status\.html/); await cp.waitForTimeout(500);
+      const su = ga.find((u) => u.includes('"sign_up"')) || "";
+      check(/"method":"sendiri"/.test(su) && /"participants":1/.test(su) && !/Tamar|0813|7777|Siloam/.test(su) && !ga.some((u) => /Tamar|7777/.test(u)), "GA menerima event sign_up (cara daftar & jumlah peserta) tanpa nama, nomor HP, atau gereja");
       const strict = (await fetch(BASE + "/status.html")).headers.get("content-security-policy");
       check(/script-src 'self';/.test(strict) && !/contentsquare/.test(strict), "Halaman status tetap memakai CSP ketat tanpa skrip pihak ketiga");
       await cctx.close();
