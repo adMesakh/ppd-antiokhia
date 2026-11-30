@@ -8,6 +8,12 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="/scan/manifest.webmanifest">
 <link rel="icon" href="/scan/icon-192.png">
+<!-- iPhone/iPad: ikon & tampilan layar penuh saat ditambahkan ke Layar Utama -->
+<link rel="apple-touch-icon" href="/scan/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scanner PPD">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/scan/scan.css">
 </head>
 <body>
@@ -18,6 +24,11 @@
     <div class="mark" aria-hidden="true"></div>
     <h1>Scanner kehadiran</h1>
     <p class="muted">Login sekali saat ada internet. Setelah itu aplikasi bisa dipakai tanpa sinyal.</p>
+    <div class="install" data-install hidden>
+      <b>Pasang scanner di HP</b>
+      <p class="small" data-install-text></p>
+      <div class="install-act"><button class="btn sm primary-alt" type="button" data-install-btn hidden>Pasang aplikasi</button><button class="btn ghost sm" type="button" data-install-close>Nanti</button></div>
+    </div>
     <label for="lgUser">Username<input id="lgUser" autocomplete="username" autocapitalize="none"></label>
     <label for="lgPass">Password<input id="lgPass" type="password" autocomplete="current-password"></label>
     <div class="note err" id="lgErr" hidden></div>
@@ -32,6 +43,11 @@
     <button class="btn ghost sm" id="logoutBtn" type="button">Keluar</button>
   </header>
   <div class="pad stack">
+    <div class="install" data-install hidden>
+      <b>Pasang scanner di HP</b>
+      <p class="small" data-install-text></p>
+      <div class="install-act"><button class="btn sm primary-alt" type="button" data-install-btn hidden>Pasang aplikasi</button><button class="btn ghost sm" type="button" data-install-close>Nanti</button></div>
+    </div>
     <div class="status" id="statusCard">
       <div class="status-row"><span class="conn" id="conn">Memeriksa…</span><span class="muted" id="lastSync"></span></div>
       <div class="pending"><b id="pendingN">0</b><span id="pendingLbl">scan belum terkirim</span></div>

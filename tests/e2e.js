@@ -503,6 +503,22 @@ async function api(method, url, body, cookie) {
       check(/script-src 'self';/.test(strict) && !/contentsquare/.test(strict), "Halaman status tetap memakai CSP ketat tanpa skrip pihak ketiga");
       await cctx.close();
     }
+    // iPhone: tidak ada tombol install otomatis → scanner menampilkan petunjuk "Tambah ke Layar Utama"
+    {
+      const { devices } = require("playwright");
+      const ictx = await browser.newContext({ ...devices["iPhone 13"], defaultBrowserType: undefined }); const ip = await ictx.newPage();
+      await ip.goto(BASE + "/scan/"); await ip.waitForSelector("#scrLogin:not([hidden])");
+      const hint = ip.locator("#scrLogin [data-install]");
+      const txt = (await hint.isVisible()) ? await hint.textContent() : "";
+      const head = await ip.evaluate(() => ({ icon: document.querySelector("link[rel=apple-touch-icon]")?.href, cap: document.querySelector("meta[name=apple-mobile-web-app-capable]")?.content }));
+      const iconRes = await fetch(head.icon || BASE + "/x"); const iconBuf = Buffer.from(await iconRes.arrayBuffer());
+      check(/Bagikan/.test(txt) && /Tambah ke Layar Utama/.test(txt) && /login di sana/.test(txt) && head.cap === "yes" && iconRes.ok && iconBuf.readUInt32BE(16) === 180,
+        "iPhone: scanner menampilkan cara 'Tambah ke Layar Utama' dan punya ikon 180px untuk Layar Utama");
+      await ip.screenshot({ path: path.join(SHOTS, "scanner-iphone-pasang.png") });
+      await hint.locator("[data-install-close]").click(); await ip.reload(); await ip.waitForSelector("#scrLogin:not([hidden])");
+      check(await ip.locator("#scrLogin [data-install]").isHidden(), "Petunjuk pasang bisa ditutup dan tidak muncul lagi");
+      await ictx.close();
+    }
     check(true, "Semua halaman admin terbuka");
 
     // ---------- Wallboard TV + penghitung pengunjung ----------

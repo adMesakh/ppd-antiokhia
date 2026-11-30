@@ -141,6 +141,40 @@
     } finally { btn.disabled = false; btn.textContent = "Masuk & unduh data"; }
   });
 
+  // ---------- Pasang ke Layar Utama ----------
+  // Android/Chrome punya tombol install otomatis; iPhone/iPad harus lewat menu Bagikan → "Tambah ke Layar Utama".
+  // Di iPhone, aplikasi di Layar Utama punya penyimpanan sendiri (terpisah dari Safari), jadi sebaiknya dipasang sebelum login.
+  (function installHint() {
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem("rpk-install-dismissed") === "1"; } catch {}
+    if (standalone || dismissed) return;
+    const ua = navigator.userAgent;
+    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|Twitter|TikTok/i.test(ua);
+    const boxes = [...document.querySelectorAll("[data-install]")];
+    const SHARE = '<svg class="share" viewBox="0 0 16 16" aria-label="Bagikan" role="img"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M8 1.5v8M5 4.5l3-3 3 3M4.5 7H3.5a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-1"/></svg>';
+    const setText = (html) => boxes.forEach((b) => { b.querySelector("[data-install-text]").innerHTML = html; b.hidden = false; });
+    const close = () => { boxes.forEach((b) => (b.hidden = true)); try { localStorage.setItem("rpk-install-dismissed", "1"); } catch {} };
+    boxes.forEach((b) => (b.querySelector("[data-install-close]").onclick = close));
+    if (ios) {
+      setText(inApp
+        ? "Buka link ini di <strong>Safari</strong> dulu (ketuk ⋯ lalu <strong>Buka di Safari</strong>), baru tambahkan ke Layar Utama."
+        : `Ketuk ${SHARE} <strong>Bagikan</strong>, lalu pilih <strong>Tambah ke Layar Utama</strong>. Setelah itu buka scanner dari ikonnya dan login di sana — login di Safari tidak ikut terbawa.`);
+      return;
+    }
+    let deferred = null;
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault(); deferred = e;
+      setText("Pasang supaya scanner bisa dibuka dari layar HP seperti aplikasi biasa, juga tanpa internet.");
+      boxes.forEach((b) => {
+        const btn = b.querySelector("[data-install-btn]"); btn.hidden = false;
+        btn.onclick = async () => { if (!deferred) return; deferred.prompt(); const r = await deferred.userChoice; deferred = null; if (r.outcome === "accepted") close(); };
+      });
+    });
+    addEventListener("appinstalled", close);
+  })();
+
   // ---------- Beranda ----------
   async function goHome() {
     await loadLocal();

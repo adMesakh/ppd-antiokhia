@@ -152,3 +152,13 @@ label{display:grid;gap:6px;font-weight:600;font-size:13px;color:var(--gray)}
 .sheet-card p{font-size:14px}
 .banner{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:var(--shadow-pop);font-weight:600;font-size:14px}
 @media (prefers-reduced-motion:reduce){.result{animation:none}}
+
+/* petunjuk pasang ke Layar Utama (iPhone tidak punya tombol install otomatis) */
+.install{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--green);border-radius:var(--r-lg);padding:12px 14px;display:grid;gap:6px;text-align:left}
+.install b{font-size:15px}
+.install p{color:var(--gray)}
+.install p strong{color:var(--black)}
+.install .share{display:inline-block;width:16px;height:16px;vertical-align:-3px;color:var(--blue)}
+.install-act{display:flex;gap:8px;flex-wrap:wrap;margin-left:-12px}
+.install-act .primary-alt{margin-left:12px}
+.btn.primary-alt{background:var(--black);border-color:var(--black);color:#FFF}
